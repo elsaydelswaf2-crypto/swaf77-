@@ -32,6 +32,11 @@ for lesson in lessons:
         spoken = alphabet_names.get(phrase, phrase) if lesson.get("t") == "الأبجدية التركية" else phrase
         if key:
             expected.setdefault(key, spoken)
+    # Unit playback includes examples; validate their generated Turkish clips too.
+    for phrase, _ in lesson.get("examples", []):
+        key = norm(phrase)
+        if key:
+            expected.setdefault(key, phrase)
 
 manifest_path = AUDIO / "manifest.json"
 assert manifest_path.is_file(), "Generated audio manifest is missing"
