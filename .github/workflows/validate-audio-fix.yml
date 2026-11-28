@@ -34,7 +34,7 @@ jobs:
       - name: Validate application and curriculum
         run: |
           node --check app.js
-          python3 -m py_compile scripts/generate_turkish_audio.py scripts/validate_curriculum.py
+          python3 -m py_compile scripts/generate_turkish_audio.py scripts/validate_curriculum.py scripts/validate_audio_manifest.py
           python3 scripts/validate_curriculum.py
 
       - name: Install MP3 encoder
@@ -48,6 +48,7 @@ jobs:
           curl -fL --retry 3 -o models/tr_TR-fahrettin-medium.onnx "https://huggingface.co/rhasspy/piper-voices/resolve/1af0d6b01d3dbe698a426f0c3424650ef77fc131/tr/tr_TR/fahrettin/medium/tr_TR-fahrettin-medium.onnx"
           curl -fL --retry 3 -o models/tr_TR-fahrettin-medium.onnx.json "https://huggingface.co/rhasspy/piper-voices/resolve/1af0d6b01d3dbe698a426f0c3424650ef77fc131/tr/tr_TR/fahrettin/medium/tr_TR-fahrettin-medium.onnx.json"
           .venv/bin/python scripts/generate_turkish_audio.py
+          python3 scripts/validate_audio_manifest.py
 
       - name: Prepare Capacitor Android project
         run: |
