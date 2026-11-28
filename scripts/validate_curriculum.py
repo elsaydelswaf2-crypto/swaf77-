@@ -42,6 +42,7 @@ assert 'navigator.share' not in source and 'mailto:' not in source
 for id in ["arabicVoicePicker","arabicVoiceHint","englishVoicePicker","englishVoiceHint"]: assert id in html
 assert "voiceURI" in source and "selectedSystemVoice" in source and "pushAudioPair" in source and "Math.max(rate,0.78)" in source and "syncMediaSession" in source
 assert "audioOrderPicker" not in source and "audioOrderPicker" not in html
+assert 'const C="learn-languages-v20"' in Path("sw.js").read_text(encoding="utf-8")
 manifest=json.loads(Path("manifest.webmanifest").read_text(encoding="utf-8"))
 assert manifest["name"]=="تعلم لغات"
 print(f"PASS: {len(tr)} Turkish, {4+len(en_more)} English, {len(ar)} Arabic lessons; 29 Turkish letters; slower paired audio; three courses.")
