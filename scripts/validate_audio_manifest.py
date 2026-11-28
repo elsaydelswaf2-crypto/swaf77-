@@ -2,6 +2,7 @@
 """Validate generated Turkish audio against every vocabulary item in app.js."""
 import json
 import re
+import subprocess
 import unicodedata
 from pathlib import Path
 
@@ -49,6 +50,12 @@ for key, phrase in expected.items():
     assert rel.startswith("./audio/") and "/" not in rel[len("./audio/"):] and rel.endswith(".mp3"), f"Unsafe or invalid audio path: {rel!r}"
     audio_file = ROOT / rel.removeprefix("./")
     assert audio_file.is_file() and audio_file.stat().st_size > 1024, f"Missing or empty audio file: {rel}"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(audio_file), "-f", "null", "-"],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+    )
     used_files.add(audio_file.name)
 
 actual_files = {p.name for p in AUDIO.glob("*.mp3")}
