@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Validate generated Turkish audio against every vocabulary item in app.js."""
-import hashlib
 import json
 import re
 import unicodedata
