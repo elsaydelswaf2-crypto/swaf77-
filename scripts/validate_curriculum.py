@@ -10,6 +10,10 @@ tr=json.loads(source[start:end])
 expected=["A a","B b","C c","Ç ç","D d","E e","F f","G g","Ğ ğ","H h","I ı","İ i","J j","K k","L l","M m","N n","O o","Ö ö","P p","R r","S s","Ş ş","T t","U u","Ü ü","V v","Y y","Z z"]
 alphabet=next(x for x in tr if x["t"]=="الأبجدية التركية")
 assert tr[0]["t"]=="الأرقام من 1 إلى 100" and len(tr[0]["w"])==100
+expected_teens=["On","On bir","On iki","On üç","On dört","On beş","On altı","On yedi","On sekiz","On dokuz"]
+assert [item[0] for item in tr[0]["w"][9:19]]==expected_teens
+home=next(x for x in tr if x["t"]=="المنزل والغرف")
+assert ["Odamda bir yatak var.","يوجد سرير في غرفتي."] in home["examples"]
 assert tr[1] is alphabet and [x[0] for x in alphabet["w"]]==expected
 m=re.search(r"const ALPHABET_NAMES=(\[.*?\]);",source,re.S); assert m
 names=dict(json.loads(m.group(1)))
@@ -38,6 +42,7 @@ assert 'navigator.share' not in source and 'mailto:' not in source
 for id in ["arabicVoicePicker","arabicVoiceHint","englishVoicePicker","englishVoiceHint"]: assert id in html
 assert "voiceURI" in source and "selectedSystemVoice" in source and "pushAudioPair" in source and "Math.max(rate,0.78)" in source and "syncMediaSession" in source
 assert "audioOrderPicker" not in source and "audioOrderPicker" not in html
+assert 'const C="learn-languages-v20"' in Path("sw.js").read_text(encoding="utf-8")
 manifest=json.loads(Path("manifest.webmanifest").read_text(encoding="utf-8"))
 assert manifest["name"]=="تعلم لغات"
 print(f"PASS: {len(tr)} Turkish, {4+len(en_more)} English, {len(ar)} Arabic lessons; 29 Turkish letters; slower paired audio; three courses.")

@@ -38,6 +38,12 @@ def main():
             spoken = alphabet_names.get(phrase, phrase) if lesson.get("t") == "الأبجدية التركية" else phrase
             if key:
                 wanted.setdefault(key, spoken)
+        # Include Turkish example sentences so full-lesson playback uses the
+        # same disclosed Piper voice instead of silently falling back to device TTS.
+        for phrase, _ in lesson.get("examples", []):
+            key = norm(phrase)
+            if key:
+                wanted.setdefault(key, phrase)
 
     voice = PiperVoice.load(str(MODEL))
     manifest = {}
