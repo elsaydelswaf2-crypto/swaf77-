@@ -1,5 +1,5 @@
 name: Build Turkish voice-selection test APK
-
+# Build is intentionally isolated on the feature branch; never publish a release.
 on:
   push:
     branches:
