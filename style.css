@@ -9,3 +9,5 @@
 
 /* Independent Turkish and Arabic voice selectors */
 .voice-area #arabicVoicePicker{margin-top:4px}
+
+.voice-preview{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.voice-preview button{font-size:13px}

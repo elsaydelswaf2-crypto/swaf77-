@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - fix/turkish-audio-labels
+      - feature/user-selectable-turkish-voices
 
 permissions:
   contents: read
