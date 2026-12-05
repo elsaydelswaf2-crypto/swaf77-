@@ -27,11 +27,11 @@ function refreshTurkishVoices(){
  if(!("speechSynthesis"in window))return;
  turkishVoices=speechSynthesis.getVoices().filter(v=>/^tr([_-]|$)/i.test(v.lang));
  const p=$("#voicePicker");if(!p)return;const prev=p.value||selectedVoice;
- p.replaceChildren();const rec=document.createElement("option");rec.value="recorded";rec.textContent="صوت تركي آلي — Fahrettin (Piper)";p.append(rec);
+ p.replaceChildren();const rec=document.createElement("option");rec.value="recorded";rec.textContent="Fahrettin — صوت اصطناعي Piper (ليس تسجيلًا بشريًا)";p.append(rec);
  turkishVoices.forEach(v=>{const o=document.createElement("option");o.value=v.voiceURI;o.textContent=(v.name||"صوت تركي")+" · "+v.lang;p.append(o)});
  const saved=(()=>{try{return localStorage.getItem("ta-turkish-voice")||prev}catch(e){return prev}})();
  p.value=[...p.options].some(o=>o.value===saved)?saved:"recorded";selectedVoice=p.value;
- $("#voiceHint").textContent=turkishVoices.length?"أصوات تركية مثبتة على الجهاز؛ تغيير الاختيار يغير النطق.":"لا توجد أصوات تركية إضافية؛ يتوفر صوت Fahrettin الاصطناعي عند اختيار ملفات Piper.";
+ $("#voiceHint").textContent=turkishVoices.length?"اختر Fahrettin الاصطناعي أو أحد "+turkishVoices.length+" أصوات تركية المتاحة على جهازك. يُحفظ اختيارك تلقائيًا.":"لا توجد أصوات تركية أخرى مثبتة على الجهاز حاليًا؛ يمكنك استخدام Fahrettin الاصطناعي أو تثبيت صوت تركي من إعدادات تحويل النص إلى كلام في Android.";
 }
 function refreshArabicVoices(){
  if(!("speechSynthesis"in window))return;
@@ -81,6 +81,7 @@ $("#complete").onclick=()=>{done[course+":"+cur]=!done[course+":"+cur];localStor
 $("#coursePicker").addEventListener("change",()=>{course=$("#coursePicker").value;direction=course==="tr"?"tr-ar":course==="en"?"en-ar":"ar-en";$("#directionPicker").value=direction;cur=0;progress();show(0)});
 $("#directionPicker").addEventListener("change",()=>{direction=$("#directionPicker").value;course=direction==="tr-ar"?"tr":direction==="en-ar"?"en":"ar";$("#coursePicker").value=course;cur=0;progress();show(0)});
 function previewSelected(lang,sample,rate){stopPlayback();say(sample,lang,()=>{},sample,rate)}
+$("#previewTurkishVoice").addEventListener("click",()=>previewSelected("tr-TR","Merhaba",0.68));
 $("#previewTarget").addEventListener("click",()=>{const ll=langs(),sample=course==="tr"?"Merhaba":course==="en"?"Hello":"مرحبا";previewSelected(ll[0],sample,0.68)});
 $("#previewMeaning").addEventListener("click",()=>{const ll=langs(),sample=course==="tr"?"مرحبًا":course==="en"?"مرحبًا":"Hello";previewSelected(ll[1],sample,0.74)});
 $("#unitPlay").addEventListener("click",toggleUnit);$("#unitStop").addEventListener("click",stopPlayback);progress();show(0);
