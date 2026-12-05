@@ -11,7 +11,7 @@ const K="ta-progress-v3";let recordedAudio={},currentAudio=null;fetch("./audio/m
 const audioKey=s=>s.normalize("NFKC").toLocaleLowerCase("tr").trim().replace(/^[.,!?;:()\"“”]+|[.,!?;:()\"“”]+$/g,"").replace(/ +/g," ");
 let done={};try{done=JSON.parse(localStorage.getItem(K)||"{}")}catch(e){}
 let cur=0,qi=0,locked=false,score=0,course="tr",direction="tr-ar",queue=[],queueIndex=0,playing=false,paused=false,queueAudio=null,queueUtterance=null,pendingQueueItem=null;
-const $=s=>document.querySelector(s);let selectedVoice="recorded",selectedArabicVoice="default",selectedEnglishVoice="default",turkishVoices=[],arabicVoices=[],englishVoices=[];
+const $=s=>document.querySelector(s);let selectedVoice="male",selectedArabicVoice="default",selectedEnglishVoice="default",turkishVoices=[],arabicVoices=[],englishVoices=[];
 function refreshVoiceList(lang,pickerId,storedKey,defaultValue,defaultLabel){
  if(!("speechSynthesis"in window))return [];
  const vs=speechSynthesis.getVoices().filter(v=>new RegExp("^"+lang+"([_-]|$)","i").test(v.lang));
@@ -24,14 +24,12 @@ function refreshVoiceList(lang,pickerId,storedKey,defaultValue,defaultLabel){
  return vs;
 }
 function refreshTurkishVoices(){
- if(!("speechSynthesis"in window))return;
- turkishVoices=speechSynthesis.getVoices().filter(v=>/^tr([_-]|$)/i.test(v.lang));
- const p=$("#voicePicker");if(!p)return;const prev=p.value||selectedVoice;
- p.replaceChildren();const rec=document.createElement("option");rec.value="recorded";rec.textContent="صوت تركي آلي — Fahrettin (Piper)";p.append(rec);
- turkishVoices.forEach(v=>{const o=document.createElement("option");o.value=v.voiceURI;o.textContent=(v.name||"صوت تركي")+" · "+v.lang;p.append(o)});
- const saved=(()=>{try{return localStorage.getItem("ta-turkish-voice")||prev}catch(e){return prev}})();
- p.value=[...p.options].some(o=>o.value===saved)?saved:"recorded";selectedVoice=p.value;
- $("#voiceHint").textContent=turkishVoices.length?"أصوات تركية مثبتة على الجهاز؛ تغيير الاختيار يغير النطق.":"لا توجد أصوات تركية إضافية؛ يتوفر صوت Fahrettin الاصطناعي عند اختيار ملفات Piper.";
+ const p=$("#voicePicker");if(!p)return;p.replaceChildren();
+ [["male","صوت تركي ذكوري — Fahrettin"],["female","صوت تركي أنثوي — İlkiz"]].forEach(([value,label])=>{const o=document.createElement("option");o.value=value;o.textContent=label;p.append(o)});
+ const saved=(()=>{try{return localStorage.getItem("ta-turkish-voice")||selectedVoice}catch(e){return selectedVoice}})();
+ p.value=[...p.options].some(o=>o.value===saved)?saved:"male";selectedVoice=p.value;
+ $("#voiceHint").textContent="صوتان تركيان اصطناعيان مدمجان داخل التطبيق؛ يعملان دون الاعتماد على أصوات الهاتف أو الاتصال بالإنترنت.";
+ updateTurkishVoiceDetails();
 }
 function refreshArabicVoices(){
  if(!("speechSynthesis"in window))return;
@@ -58,15 +56,16 @@ function selectedSystemVoice(lang){
  const uri=lang.startsWith("tr")?selectedVoice:lang.startsWith("ar")?selectedArabicVoice:selectedEnglishVoice;
  return list.find(v=>v.voiceURI===uri)||null;
 }
-if("speechSynthesis"in window){refreshTurkishVoices();refreshArabicVoices();refreshEnglishVoices();speechSynthesis.addEventListener?.("voiceschanged",()=>{refreshTurkishVoices();refreshArabicVoices();refreshEnglishVoices()})}
-const voicePicker=$("#voicePicker");if(voicePicker)voicePicker.addEventListener("change",()=>{selectedVoice=voicePicker.value;try{localStorage.setItem("ta-turkish-voice",selectedVoice)}catch(e){}});
+refreshTurkishVoices();if("speechSynthesis"in window){refreshArabicVoices();refreshEnglishVoices();speechSynthesis.addEventListener?.("voiceschanged",()=>{refreshArabicVoices();refreshEnglishVoices()})}
+function updateTurkishVoiceDetails(){const el=$("#voiceSelectionDetails");if(!el)return;el.textContent=selectedVoice==="female"?"المحدد: İlkiz — صوت تركي أنثوي اصطناعي مدمج داخل التطبيق.":"المحدد: Fahrettin — صوت تركي ذكوري اصطناعي مدمج داخل التطبيق."}
+const voicePicker=$("#voicePicker");if(voicePicker)voicePicker.addEventListener("change",()=>{selectedVoice=voicePicker.value;try{localStorage.setItem("ta-turkish-voice",selectedVoice)}catch(e){}updateTurkishVoiceDetails()});
 const arabicVoicePicker=$("#arabicVoicePicker");if(arabicVoicePicker)arabicVoicePicker.addEventListener("change",()=>{selectedArabicVoice=arabicVoicePicker.value;try{localStorage.setItem("ta-arabic-voice",selectedArabicVoice)}catch(e){}});
 const englishVoicePicker=$("#englishVoicePicker");if(englishVoicePicker)englishVoicePicker.addEventListener("change",()=>{selectedEnglishVoice=englishVoicePicker.value;try{localStorage.setItem("ta-english-voice",selectedEnglishVoice)}catch(e){}});
 function lessons(){return course==="tr"?L:course==="en"?EN:AR}function pair(x){return x}
 function langs(){return direction==="tr-ar"?["tr-TR","ar-SA"]:direction==="en-ar"?["en-US","ar-SA"]:["ar-SA","en-US"]}
 function syncMediaSession(state){try{if(!navigator.mediaSession)return;navigator.mediaSession.playbackState=state;if(typeof MediaMetadata!=="undefined")navigator.mediaSession.metadata=new MediaMetadata({title:$("#lessonTitle")?.textContent||"تعلم لغات",artist:"تعلم لغات",album:course==="tr"?"التركية":course==="en"?"الإنجليزية":"العربية"});navigator.mediaSession.setActionHandler("play",()=>{if(playing&&paused)toggleUnit();else if(!playing)toggleUnit()});navigator.mediaSession.setActionHandler("pause",()=>{if(playing&&!paused)toggleUnit()});navigator.mediaSession.setActionHandler("stop",stopPlayback)}catch(e){}}
 function stopPlayback(){playing=false;paused=false;pendingQueueItem=null;queue=[];queueIndex=0;syncMediaSession("none");if(queueAudio){queueAudio.pause();queueAudio.currentTime=0;queueAudio=null}if("speechSynthesis"in window)speechSynthesis.cancel();if($("#unitPlay"))$("#unitPlay").textContent="▶ استمع إلى الوحدة كاملة"}
-function say(text,lang,onEnd,clipKey=text,rate=0.72){if(lang.startsWith('tr')&&selectedVoice==='recorded'&&recordedAudio[audioKey(clipKey)]?.file){queueAudio=new Audio(recordedAudio[audioKey(clipKey)].file);queueAudio.playbackRate=Math.max(rate,0.78);queueAudio.onended=()=>{queueAudio=null;onEnd()};queueAudio.onerror=()=>{queueAudio=null;sayTTS(text,lang,onEnd,rate)};queueAudio.play().catch(()=>{queueAudio=null;sayTTS(text,lang,onEnd,rate)});return}sayTTS(text,lang,onEnd,rate)}
+function say(text,lang,onEnd,clipKey=text,rate=0.72){if(lang.startsWith("tr")){const clip=recordedAudio[audioKey(clipKey)]?.[selectedVoice];if(!clip?.file){$("#feedback").textContent="المقطع الصوتي غير متاح في هذه النسخة.";onEnd();return}queueAudio=new Audio(clip.file);queueAudio.playbackRate=Math.max(rate,0.78);queueAudio.onended=()=>{queueAudio=null;onEnd()};queueAudio.onerror=()=>{queueAudio=null;$("#feedback").textContent="تعذر تشغيل المقطع الصوتي المدمج.";onEnd()};queueAudio.play().catch(()=>{queueAudio=null;$("#feedback").textContent="تعذر تشغيل المقطع الصوتي المدمج.";onEnd()});return}sayTTS(text,lang,onEnd,rate)}
 function sayTTS(text,lang,onEnd,rate=0.72){if(!("speechSynthesis"in window)||typeof SpeechSynthesisUtterance==="undefined"){onEnd();return}const synth=window.speechSynthesis;try{synth.cancel()}catch(e){}const speakNow=()=>{queueUtterance=new SpeechSynthesisUtterance(text);queueUtterance.lang=lang;queueUtterance.rate=rate;const chosen=selectedSystemVoice(lang)||synth.getVoices().find(v=>new RegExp("^"+lang.slice(0,2)+"([_-]|$)","i").test(v.lang));if(chosen)queueUtterance.voice=chosen;let ended=false;const finish=()=>{if(ended)return;ended=true;queueUtterance=null;onEnd()};queueUtterance.onend=finish;queueUtterance.onerror=finish;try{synth.speak(queueUtterance);if(synth.paused)synth.resume()}catch(e){finish()}};if(synth.getVoices().length){speakNow();return}let fired=false;const retry=()=>{if(fired)return;fired=true;synth.removeEventListener?.("voiceschanged",retry);speakNow()};synth.addEventListener?.("voiceschanged",retry,{once:true});setTimeout(retry,1200)}
 function playPendingQueue(){if(!playing||paused||!pendingQueueItem)return;const x=pendingQueueItem;pendingQueueItem=null;say(x.text,x.lang,nextQueue,x.clip,x.rate||0.72)}
 function nextQueue(){if(!playing||paused)return;if(queueIndex>=queue.length){stopPlayback();$("#feedback").textContent="انتهى تشغيل الوحدة.";return}pendingQueueItem=queue[queueIndex++];$("#feedback").textContent="تشغيل "+queueIndex+" من "+queue.length;setTimeout(playPendingQueue,650)}
@@ -81,6 +80,7 @@ $("#complete").onclick=()=>{done[course+":"+cur]=!done[course+":"+cur];localStor
 $("#coursePicker").addEventListener("change",()=>{course=$("#coursePicker").value;direction=course==="tr"?"tr-ar":course==="en"?"en-ar":"ar-en";$("#directionPicker").value=direction;cur=0;progress();show(0)});
 $("#directionPicker").addEventListener("change",()=>{direction=$("#directionPicker").value;course=direction==="tr-ar"?"tr":direction==="en-ar"?"en":"ar";$("#coursePicker").value=course;cur=0;progress();show(0)});
 function previewSelected(lang,sample,rate){stopPlayback();say(sample,lang,()=>{},sample,rate)}
+$("#previewTurkishVoice").addEventListener("click",()=>previewSelected("tr-TR","Merhaba",0.72));
 $("#previewTarget").addEventListener("click",()=>{const ll=langs(),sample=course==="tr"?"Merhaba":course==="en"?"Hello":"مرحبا";previewSelected(ll[0],sample,0.68)});
 $("#previewMeaning").addEventListener("click",()=>{const ll=langs(),sample=course==="tr"?"مرحبًا":course==="en"?"مرحبًا":"Hello";previewSelected(ll[1],sample,0.74)});
 $("#unitPlay").addEventListener("click",toggleUnit);$("#unitStop").addEventListener("click",stopPlayback);progress();show(0);
