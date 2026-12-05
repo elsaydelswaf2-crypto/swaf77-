@@ -83,7 +83,7 @@ $("#complete").onclick=()=>{done[course+":"+cur]=!done[course+":"+cur];localStor
 $("#coursePicker").addEventListener("change",()=>{course=$("#coursePicker").value;direction=course==="tr"?"tr-ar":course==="en"?"en-ar":"ar-en";$("#directionPicker").value=direction;cur=0;progress();show(0)});
 $("#directionPicker").addEventListener("change",()=>{direction=$("#directionPicker").value;course=direction==="tr-ar"?"tr":direction==="en-ar"?"en":"ar";$("#coursePicker").value=course;cur=0;progress();show(0)});
 function previewSelected(lang,sample,rate){stopPlayback();say(sample,lang,()=>{},sample,rate)}
-$("#previewTurkishVoice").addEventListener("click",()=>previewSelected("tr-TR","Merhaba, nasılsınız?",0.72));
+$("#previewTurkishVoice").addEventListener("click",()=>previewSelected("tr-TR","Merhaba",0.72));
 $("#previewTarget").addEventListener("click",()=>{const ll=langs(),sample=course==="tr"?"Merhaba":course==="en"?"Hello":"مرحبا";previewSelected(ll[0],sample,0.68)});
 $("#previewMeaning").addEventListener("click",()=>{const ll=langs(),sample=course==="tr"?"مرحبًا":course==="en"?"مرحبًا":"Hello";previewSelected(ll[1],sample,0.74)});
 $("#unitPlay").addEventListener("click",toggleUnit);$("#unitStop").addEventListener("click",stopPlayback);progress();show(0);
