@@ -28,10 +28,11 @@ function refreshTurkishVoices(){
  turkishVoices=speechSynthesis.getVoices().filter(v=>/^tr([_-]|$)/i.test(v.lang));
  const p=$("#voicePicker");if(!p)return;const prev=p.value||selectedVoice;
  p.replaceChildren();const rec=document.createElement("option");rec.value="recorded";rec.textContent="صوت تركي آلي — Fahrettin (Piper)";p.append(rec);
- turkishVoices.forEach(v=>{const o=document.createElement("option");o.value=v.voiceURI;o.textContent=(v.name||"صوت تركي")+" · "+v.lang;p.append(o)});
+ turkishVoices.forEach(v=>{const o=document.createElement("option");o.value=v.voiceURI;o.textContent="صوت الجهاز: "+(v.name||"صوت تركي")+" · "+v.lang+" (حسب النظام)";p.append(o)});
  const saved=(()=>{try{return localStorage.getItem("ta-turkish-voice")||prev}catch(e){return prev}})();
  p.value=[...p.options].some(o=>o.value===saved)?saved:"recorded";selectedVoice=p.value;
- $("#voiceHint").textContent=turkishVoices.length?"أصوات تركية مثبتة على الجهاز؛ تغيير الاختيار يغير النطق.":"لا توجد أصوات تركية إضافية؛ يتوفر صوت Fahrettin الاصطناعي عند اختيار ملفات Piper.";
+ $("#voiceHint").textContent=turkishVoices.length?"Fahrettin صوت اصطناعي (Piper)، والأصوات الأخرى يوفرها نظام جهازك. اختر أي صوت ثم اضغط تجربة الصوت التركي.":"Fahrettin صوت اصطناعي (Piper). لا توجد أصوات تركية أخرى ظاهرة من نظام جهازك حاليًا.";
+ updateTurkishVoiceDetails();
 }
 function refreshArabicVoices(){
  if(!("speechSynthesis"in window))return;
@@ -59,7 +60,8 @@ function selectedSystemVoice(lang){
  return list.find(v=>v.voiceURI===uri)||null;
 }
 if("speechSynthesis"in window){refreshTurkishVoices();refreshArabicVoices();refreshEnglishVoices();speechSynthesis.addEventListener?.("voiceschanged",()=>{refreshTurkishVoices();refreshArabicVoices();refreshEnglishVoices()})}
-const voicePicker=$("#voicePicker");if(voicePicker)voicePicker.addEventListener("change",()=>{selectedVoice=voicePicker.value;try{localStorage.setItem("ta-turkish-voice",selectedVoice)}catch(e){}});
+function updateTurkishVoiceDetails(){const el=$("#voiceSelectionDetails");if(!el)return;const v=turkishVoices.find(x=>x.voiceURI===selectedVoice);el.textContent=selectedVoice==="recorded"?"المحدد: Fahrettin Medium — صوت اصطناعي مولّد بـ Piper.":v?"المحدد: "+v.name+" ("+v.lang+") — صوت يوفره نظام الجهاز؛ تصنيفه البشري أو الاصطناعي غير مضمون من المتصفح.":"المحدد: صوت النظام الافتراضي."}
+const voicePicker=$("#voicePicker");if(voicePicker)voicePicker.addEventListener("change",()=>{selectedVoice=voicePicker.value;try{localStorage.setItem("ta-turkish-voice",selectedVoice)}catch(e){}updateTurkishVoiceDetails()});
 const arabicVoicePicker=$("#arabicVoicePicker");if(arabicVoicePicker)arabicVoicePicker.addEventListener("change",()=>{selectedArabicVoice=arabicVoicePicker.value;try{localStorage.setItem("ta-arabic-voice",selectedArabicVoice)}catch(e){}});
 const englishVoicePicker=$("#englishVoicePicker");if(englishVoicePicker)englishVoicePicker.addEventListener("change",()=>{selectedEnglishVoice=englishVoicePicker.value;try{localStorage.setItem("ta-english-voice",selectedEnglishVoice)}catch(e){}});
 function lessons(){return course==="tr"?L:course==="en"?EN:AR}function pair(x){return x}
@@ -81,6 +83,7 @@ $("#complete").onclick=()=>{done[course+":"+cur]=!done[course+":"+cur];localStor
 $("#coursePicker").addEventListener("change",()=>{course=$("#coursePicker").value;direction=course==="tr"?"tr-ar":course==="en"?"en-ar":"ar-en";$("#directionPicker").value=direction;cur=0;progress();show(0)});
 $("#directionPicker").addEventListener("change",()=>{direction=$("#directionPicker").value;course=direction==="tr-ar"?"tr":direction==="en-ar"?"en":"ar";$("#coursePicker").value=course;cur=0;progress();show(0)});
 function previewSelected(lang,sample,rate){stopPlayback();say(sample,lang,()=>{},sample,rate)}
+$("#previewTurkishVoice").addEventListener("click",()=>previewSelected("tr-TR","Merhaba, nasılsınız?",0.72));
 $("#previewTarget").addEventListener("click",()=>{const ll=langs(),sample=course==="tr"?"Merhaba":course==="en"?"Hello":"مرحبا";previewSelected(ll[0],sample,0.68)});
 $("#previewMeaning").addEventListener("click",()=>{const ll=langs(),sample=course==="tr"?"مرحبًا":course==="en"?"مرحبًا":"Hello";previewSelected(ll[1],sample,0.74)});
 $("#unitPlay").addEventListener("click",toggleUnit);$("#unitStop").addEventListener("click",stopPlayback);progress();show(0);
