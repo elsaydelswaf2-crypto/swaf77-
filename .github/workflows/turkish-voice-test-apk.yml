@@ -1,0 +1,125 @@
+name: Build Turkish voice-selection test APK
+
+on:
+  push:
+    branches:
+      - feat/user-selectable-turkish-voices
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: ${{ runner.temp }}/android-sdk
+      ANDROID_SDK_ROOT: ${{ runner.temp }}/android-sdk
+      ANDROID_VERSION_CODE: "163"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Validate application and curriculum
+        run: |
+          node --check app.js
+          python3 -m py_compile scripts/generate_turkish_audio.py scripts/validate_curriculum.py scripts/validate_audio_manifest.py
+          python3 scripts/validate_curriculum.py
+
+      - name: Install MP3 encoder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Generate offline Turkish pronunciation files
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --disable-pip-version-check piper-tts
+          mkdir -p models
+          curl -fL --retry 3 -o models/tr_TR-fahrettin-medium.onnx "https://huggingface.co/rhasspy/piper-voices/resolve/1af0d6b01d3dbe698a426f0c3424650ef77fc131/tr/tr_TR/fahrettin/medium/tr_TR-fahrettin-medium.onnx"
+          curl -fL --retry 3 -o models/tr_TR-fahrettin-medium.onnx.json "https://huggingface.co/rhasspy/piper-voices/resolve/1af0d6b01d3dbe698a426f0c3424650ef77fc131/tr/tr_TR/fahrettin/medium/tr_TR-fahrettin-medium.onnx.json"
+          .venv/bin/python scripts/generate_turkish_audio.py
+          python3 scripts/validate_audio_manifest.py
+
+      - name: Prepare Capacitor Android project
+        run: |
+          mkdir -p www
+          cp index.html app.js style.css manifest.webmanifest sw.js www/
+          cp -R audio www/audio
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "تعلم لغات" com.turkce.akademi.v3 --web-dir=www
+          npx cap add android
+          npx cap sync android
+
+      - name: Configure permanent Android signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-signing.jks
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, os
+          p = Path('android/app/build.gradle')
+          s = p.read_text()
+          if 'signingConfigs {' in s:
+              raise SystemExit('Unexpected existing signingConfigs; refusing unsafe duplicate edit')
+          signing = """
+          signingConfigs {
+              release {
+                  storeFile file("release-signing.jks")
+                  storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                  keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                  keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+              }
+          }
+          """.strip()
+          s, n = re.subn(r'(\\n\\s*buildTypes\\s*\\{)', lambda m: '\\n' + signing + '\\n' + m.group(1), s, count=1)
+          if n != 1:
+              raise SystemExit('Could not safely insert signingConfigs block')
+          s, n = re.subn(r'(buildTypes\\s*\\{\\s*release\\s*\\{)', r'\\1\\n            signingConfig signingConfigs.release', s, count=1)
+          if n != 1:
+              raise SystemExit('Could not safely attach release signing config')
+          s, n = re.subn(r'(defaultConfig\\s*\\{[^}]*?versionCode\\s+)\\d+', lambda m: m.group(1) + os.environ['ANDROID_VERSION_CODE'], s, count=1, flags=re.S)
+          if n != 1:
+              raise SystemExit('Could not safely set monotonic versionCode')
+          p.write_text(s)
+          PY
+          keytool -list -keystore android/app/release-signing.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" -keypass "$ANDROID_KEY_PASSWORD"
+
+      - name: Build and verify signed APK
+        run: |
+          set -euo pipefail
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease --stacktrace
+          APK="app/build/outputs/apk/release/app-release.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.turkce.akademi.v3'"
+
+      - name: Upload test APK (no GitHub Release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Turkish-Voice-Selection-Test-APK
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
